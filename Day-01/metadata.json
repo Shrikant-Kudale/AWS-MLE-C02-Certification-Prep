@@ -1,0 +1,13 @@
+{
+  "day": 1,
+  "curriculum_date": "2026-10-01",
+  "domain": "All domains",
+  "task": "Overview",
+  "topic": "Exam blueprint, AWS ML/GenAI stack, prerequisite validator",
+  "files": [
+    "README.md",
+    "readonly_policy.json",
+    "validate_prereqs.py",
+    "metadata.json"
+  ]
+}
