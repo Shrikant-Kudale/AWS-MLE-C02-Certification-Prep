@@ -1,0 +1,7 @@
+boto3
+sagemaker>=2,<3
+pandas
+pyarrow
+psycopg[binary]
+opensearch-py
+kafka-python
