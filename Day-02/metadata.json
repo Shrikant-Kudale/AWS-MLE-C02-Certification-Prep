@@ -1,0 +1,14 @@
+{
+  "day": 2,
+  "curriculum_date": "2026-10-02",
+  "domain": "Domain 1: Data Preparation for ML and AI",
+  "task": "1.1",
+  "topic": "Storage architecture and ML data formats",
+  "files": [
+    "README.md",
+    "multipart_upload.py",
+    "parquet_partitioner.py",
+    "s3_lifecycle.json",
+    "metadata.json"
+  ]
+}
