@@ -1,0 +1,14 @@
+{
+  "day": 3,
+  "curriculum_date": "2026-10-03",
+  "domain": "Domain 1: Data Preparation for ML and AI",
+  "task": "1.1",
+  "topic": "Batch and streaming ingestion",
+  "files": [
+    "README.md",
+    "ingestion_stack.yaml",
+    "kinesis_ingest.py",
+    "msk_producer.py",
+    "metadata.json"
+  ]
+}
