@@ -1,0 +1,14 @@
+{
+  "day": 4,
+  "curriculum_date": "2026-10-04",
+  "domain": "Domain 1: Data Preparation for ML and AI",
+  "task": "1.1",
+  "topic": "Vector databases for generative AI",
+  "files": [
+    "README.md",
+    "aoss_vector.py",
+    "embed_ingest.py",
+    "pgvector_schema.sql",
+    "metadata.json"
+  ]
+}
