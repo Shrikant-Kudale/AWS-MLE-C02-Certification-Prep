@@ -1,0 +1,14 @@
+{
+  "day": 5,
+  "curriculum_date": "2026-10-05",
+  "domain": "Domain 1: Data Preparation for ML and AI",
+  "task": "1.2",
+  "topic": "Feature engineering with Data Wrangler, Glue and processing jobs",
+  "files": [
+    "README.md",
+    "glue_etl_job.py",
+    "run_processing.py",
+    "text_prep.py",
+    "metadata.json"
+  ]
+}
