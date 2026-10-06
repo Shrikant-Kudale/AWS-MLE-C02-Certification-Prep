@@ -1,0 +1,13 @@
+{
+  "day": 6,
+  "curriculum_date": "2026-10-06",
+  "domain": "Domain 1: Data Preparation for ML and AI",
+  "task": "1.2",
+  "topic": "SageMaker Feature Store",
+  "files": [
+    "README.md",
+    "feature_store.py",
+    "pit_join_local.py",
+    "metadata.json"
+  ]
+}
