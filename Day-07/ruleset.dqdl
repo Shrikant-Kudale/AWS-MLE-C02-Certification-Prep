@@ -1,0 +1,13 @@
+Rules = [
+    RowCount > 100,
+    ColumnCount >= 5,
+    ColumnExists "signup_date",
+    IsComplete "customer_id",
+    IsUnique "customer_id",
+    IsComplete "plan",
+    ColumnValues "plan" in ["basic", "standard", "premium"],
+    Completeness "age" > 0.95,
+    ColumnValues "age" between 17 and 111,
+    Completeness "monthly_spend" > 0.90,
+    ColumnValues "monthly_spend" >= 0
+]

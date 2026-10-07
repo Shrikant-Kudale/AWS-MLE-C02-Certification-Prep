@@ -1,0 +1,14 @@
+{
+  "day": 7,
+  "curriculum_date": "2026-10-07",
+  "domain": "Domain 1: Data Preparation for ML and AI",
+  "task": "1.3",
+  "topic": "Data quality validation",
+  "files": [
+    "README.md",
+    "clean_data.py",
+    "glue_dq_gate.py",
+    "ruleset.dqdl",
+    "metadata.json"
+  ]
+}
