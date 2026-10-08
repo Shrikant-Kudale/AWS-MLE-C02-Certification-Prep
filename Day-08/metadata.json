@@ -1,0 +1,13 @@
+{
+  "day": 8,
+  "curriculum_date": "2026-10-08",
+  "domain": "Domain 1: Data Preparation for ML and AI",
+  "task": "1.3",
+  "topic": "Bias, class imbalance and AI data integrity",
+  "files": [
+    "README.md",
+    "bias_report.py",
+    "validate_pairs.py",
+    "metadata.json"
+  ]
+}
