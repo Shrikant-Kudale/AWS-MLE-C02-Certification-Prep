@@ -1,0 +1,64 @@
+{
+  "xgboost": {
+    "source": "builtin",
+    "framework": "xgboost",
+    "default_version": "1.7-1",
+    "content_type": "text/csv",
+    "default_instance_type": "ml.m5.xlarge",
+    "required_hyperparameters": ["num_round"],
+    "problem": "tabular classification, regression, ranking"
+  },
+  "linear-learner": {
+    "source": "builtin",
+    "framework": "linear-learner",
+    "default_version": "1",
+    "content_type": "text/csv",
+    "default_instance_type": "ml.m5.xlarge",
+    "required_hyperparameters": ["predictor_type"],
+    "problem": "linear classification and regression"
+  },
+  "deepar": {
+    "source": "builtin",
+    "framework": "forecasting-deepar",
+    "default_version": "1",
+    "content_type": "json",
+    "default_instance_type": "ml.c5.2xlarge",
+    "required_hyperparameters": ["time_freq", "prediction_length", "context_length", "epochs"],
+    "problem": "probabilistic forecasting over related time series"
+  },
+  "rcf": {
+    "source": "builtin",
+    "framework": "randomcutforest",
+    "default_version": "1",
+    "content_type": "text/csv;label_size=0",
+    "default_instance_type": "ml.m5.xlarge",
+    "required_hyperparameters": ["feature_dim"],
+    "distribution": "ShardedByS3Key",
+    "problem": "unsupervised anomaly detection"
+  },
+  "blazingtext": {
+    "source": "builtin",
+    "framework": "blazingtext",
+    "default_version": "1",
+    "content_type": "text/plain",
+    "default_instance_type": "ml.c5.2xlarge",
+    "required_hyperparameters": ["mode"],
+    "problem": "word embeddings and text classification"
+  },
+  "lightgbm": {
+    "source": "jumpstart",
+    "model_id": "lightgbm-classification-model",
+    "content_type": "text/csv",
+    "default_instance_type": "ml.m5.2xlarge",
+    "required_hyperparameters": [],
+    "problem": "large-scale tabular classification (use the regression model_id for regression)"
+  },
+  "catboost": {
+    "source": "jumpstart",
+    "model_id": "catboost-classification-model",
+    "content_type": "text/csv",
+    "default_instance_type": "ml.m5.2xlarge",
+    "required_hyperparameters": [],
+    "problem": "tabular classification with categorical features (use the regression model_id for regression)"
+  }
+}

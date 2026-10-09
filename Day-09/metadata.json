@@ -1,0 +1,13 @@
+{
+  "day": 9,
+  "curriculum_date": "2026-10-09",
+  "domain": "Domain 2: ML Model and Foundation Model (FM) Development",
+  "task": "2.1",
+  "topic": "Traditional ML and built-in algorithms",
+  "files": [
+    "README.md",
+    "algorithm_matrix.json",
+    "train_builtin.py",
+    "metadata.json"
+  ]
+}
