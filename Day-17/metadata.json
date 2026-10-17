@@ -1,0 +1,12 @@
+{
+  "day": 17,
+  "curriculum_date": "2026-10-17",
+  "domain": "Domain 3: Deployment and Orchestration of ML and AI Workflows",
+  "task": "3.1",
+  "topic": "Inference hosting options",
+  "files": [
+    "README.md",
+    "deploy_inference_options.py",
+    "metadata.json"
+  ]
+}
