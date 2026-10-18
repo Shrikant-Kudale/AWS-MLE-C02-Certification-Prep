@@ -1,0 +1,12 @@
+{
+  "day": 18,
+  "curriculum_date": "2026-10-18",
+  "domain": "Domain 3: Deployment and Orchestration of ML and AI Workflows",
+  "task": "3.1",
+  "topic": "Multi-model, multi-container and inference components",
+  "files": [
+    "README.md",
+    "shared_hosting.py",
+    "metadata.json"
+  ]
+}
