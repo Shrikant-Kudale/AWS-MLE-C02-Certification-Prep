@@ -1,0 +1,13 @@
+{
+  "day": 19,
+  "curriculum_date": "2026-10-19",
+  "domain": "Domain 3: Deployment and Orchestration of ML and AI Workflows",
+  "task": "3.1",
+  "topic": "FM serving, quantization and cross-Region inference",
+  "files": [
+    "README.md",
+    "bedrock_profiles_and_import.py",
+    "deploy_lmi.py",
+    "metadata.json"
+  ]
+}
