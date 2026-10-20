@@ -1,0 +1,13 @@
+{
+  "day": 20,
+  "curriculum_date": "2026-10-20",
+  "domain": "Domain 3: Deployment and Orchestration of ML and AI Workflows",
+  "task": "3.2",
+  "topic": "Infrastructure as code",
+  "files": [
+    "README.md",
+    "main.tf",
+    "ml-platform.yaml",
+    "metadata.json"
+  ]
+}
