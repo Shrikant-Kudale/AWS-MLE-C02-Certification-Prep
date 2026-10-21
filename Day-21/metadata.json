@@ -1,0 +1,12 @@
+{
+  "day": 21,
+  "curriculum_date": "2026-10-21",
+  "domain": "Domain 3: Deployment and Orchestration of ML and AI Workflows",
+  "task": "3.2,3.3",
+  "topic": "Blue/green, canary and shadow deployments",
+  "files": [
+    "README.md",
+    "safe_deploy.py",
+    "metadata.json"
+  ]
+}
