@@ -1,0 +1,14 @@
+{
+  "day": 22,
+  "curriculum_date": "2026-10-22",
+  "domain": "Domain 3: Deployment and Orchestration of ML and AI Workflows",
+  "task": "3.3",
+  "topic": "SageMaker Pipelines",
+  "files": [
+    "README.md",
+    "evaluate.py",
+    "pipeline.py",
+    "preprocess.py",
+    "metadata.json"
+  ]
+}
