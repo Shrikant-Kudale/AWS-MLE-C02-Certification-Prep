@@ -1,0 +1,377 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Event-driven retraining, approval-triggered deployment and knowledge base refresh.
+
+Parameters:
+  DataBucketName:
+    Type: String
+    Description: Existing bucket with Amazon EventBridge notifications enabled.
+  TrainingMarkerSuffix:
+    Type: String
+    Default: _SUCCESS
+    Description: Object suffix that marks a complete training data drop under training/.
+  PipelineName:
+    Type: String
+    Description: SageMaker pipeline with an InputDataUri parameter.
+  DriftAlarmName:
+    Type: String
+    Description: Existing CloudWatch alarm on your drift metric.
+  BaselineDataUri:
+    Type: String
+    Description: S3 URI used when retraining is triggered by drift.
+  ModelPackageGroupName:
+    Type: String
+  EndpointName:
+    Type: String
+    Description: Existing endpoint to update after model approval.
+  ModelExecutionRoleArn:
+    Type: String
+  InferenceInstanceType:
+    Type: String
+    Default: ml.m5.large
+  KnowledgeBaseId:
+    Type: String
+  DataSourceId:
+    Type: String
+  NotificationEmail:
+    Type: String
+
+Resources:
+  FailureTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      Subscription:
+        - Protocol: email
+          Endpoint: !Ref NotificationEmail
+
+  WorkflowRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {Service: states.amazonaws.com}
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: workflows
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: ['sagemaker:StartPipelineExecution', 'sagemaker:DescribePipelineExecution']
+                Resource: !Sub 'arn:${AWS::Partition}:sagemaker:${AWS::Region}:${AWS::AccountId}:pipeline/*'
+              - Effect: Allow
+                Action:
+                  - sagemaker:CreateModel
+                  - sagemaker:CreateEndpointConfig
+                  - sagemaker:UpdateEndpoint
+                  - sagemaker:DescribeEndpoint
+                Resource: !Sub 'arn:${AWS::Partition}:sagemaker:${AWS::Region}:${AWS::AccountId}:*'
+              - Effect: Allow
+                Action: 'iam:PassRole'
+                Resource: !Ref ModelExecutionRoleArn
+                Condition:
+                  StringEquals:
+                    'iam:PassedToService': sagemaker.amazonaws.com
+              - Effect: Allow
+                Action: ['bedrock:StartIngestionJob', 'bedrock:GetIngestionJob']
+                Resource: !Sub 'arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:knowledge-base/${KnowledgeBaseId}'
+              - Effect: Allow
+                Action: 'sns:Publish'
+                Resource: !Ref FailureTopic
+
+  RetrainStateMachine:
+    Type: AWS::StepFunctions::StateMachine
+    Properties:
+      RoleArn: !GetAtt WorkflowRole.Arn
+      DefinitionSubstitutions:
+        PipelineName: !Ref PipelineName
+        TopicArn: !Ref FailureTopic
+      Definition:
+        StartAt: StartPipeline
+        States:
+          StartPipeline:
+            Type: Task
+            Resource: arn:aws:states:::aws-sdk:sagemaker:startPipelineExecution
+            Parameters:
+              PipelineName: '${PipelineName}'
+              ClientRequestToken.$: States.UUID()
+              PipelineParameters:
+                - Name: InputDataUri
+                  Value.$: $.inputDataUri
+            ResultPath: $.run
+            Next: Wait
+            Catch:
+              - ErrorEquals: [States.ALL]
+                ResultPath: $.error
+                Next: Notify
+          Wait:
+            Type: Wait
+            Seconds: 120
+            Next: Describe
+          Describe:
+            Type: Task
+            Resource: arn:aws:states:::aws-sdk:sagemaker:describePipelineExecution
+            Parameters:
+              PipelineExecutionArn.$: $.run.PipelineExecutionArn
+            ResultPath: $.status
+            Retry:
+              - ErrorEquals: [States.TaskFailed]
+                IntervalSeconds: 10
+                MaxAttempts: 3
+                BackoffRate: 2
+            Catch:
+              - ErrorEquals: [States.ALL]
+                ResultPath: $.error
+                Next: Notify
+            Next: Check
+          Check:
+            Type: Choice
+            Choices:
+              - Variable: $.status.PipelineExecutionStatus
+                StringEquals: Succeeded
+                Next: Done
+              - Variable: $.status.PipelineExecutionStatus
+                StringEquals: Failed
+                Next: Notify
+              - Variable: $.status.PipelineExecutionStatus
+                StringEquals: Stopped
+                Next: Notify
+            Default: Wait
+          Notify:
+            Type: Task
+            Resource: arn:aws:states:::sns:publish
+            Parameters:
+              TopicArn: '${TopicArn}'
+              Message.$: States.JsonToString($)
+            Next: Failed
+          Failed:
+            Type: Fail
+          Done:
+            Type: Succeed
+
+  DeployStateMachine:
+    Type: AWS::StepFunctions::StateMachine
+    Properties:
+      RoleArn: !GetAtt WorkflowRole.Arn
+      DefinitionSubstitutions:
+        RoleArn: !Ref ModelExecutionRoleArn
+        EndpointName: !Ref EndpointName
+        InstanceType: !Ref InferenceInstanceType
+      Definition:
+        StartAt: Names
+        States:
+          Names:
+            Type: Pass
+            Parameters:
+              ModelPackageArn.$: $.modelPackageArn
+              Name.$: States.Format('approved-{}', States.UUID())
+            Next: CreateModel
+          CreateModel:
+            Type: Task
+            Resource: arn:aws:states:::aws-sdk:sagemaker:createModel
+            Parameters:
+              ModelName.$: $.Name
+              ExecutionRoleArn: '${RoleArn}'
+              Containers:
+                - ModelPackageName.$: $.ModelPackageArn
+            ResultPath: null
+            Next: CreateConfig
+          CreateConfig:
+            Type: Task
+            Resource: arn:aws:states:::aws-sdk:sagemaker:createEndpointConfig
+            Parameters:
+              EndpointConfigName.$: $.Name
+              ProductionVariants:
+                - VariantName: AllTraffic
+                  ModelName.$: $.Name
+                  InstanceType: '${InstanceType}'
+                  InitialInstanceCount: 1
+            ResultPath: null
+            Next: UpdateEndpoint
+          UpdateEndpoint:
+            Type: Task
+            Resource: arn:aws:states:::aws-sdk:sagemaker:updateEndpoint
+            Parameters:
+              EndpointName: '${EndpointName}'
+              EndpointConfigName.$: $.Name
+            Retry:
+              - ErrorEquals: [States.TaskFailed]
+                IntervalSeconds: 60
+                MaxAttempts: 3
+                BackoffRate: 2
+            End: true
+
+  KnowledgeRefreshStateMachine:
+    Type: AWS::StepFunctions::StateMachine
+    Properties:
+      RoleArn: !GetAtt WorkflowRole.Arn
+      DefinitionSubstitutions:
+        KnowledgeBaseId: !Ref KnowledgeBaseId
+        DataSourceId: !Ref DataSourceId
+        TopicArn: !Ref FailureTopic
+      Definition:
+        StartAt: StartIngestion
+        States:
+          StartIngestion:
+            Type: Task
+            Resource: arn:aws:states:::aws-sdk:bedrockagent:startIngestionJob
+            Parameters:
+              KnowledgeBaseId: '${KnowledgeBaseId}'
+              DataSourceId: '${DataSourceId}'
+            ResultPath: $.start
+            # One ingestion job runs per data source; wait for the current one, then sync again.
+            Retry:
+              - ErrorEquals: [BedrockAgent.ConflictException]
+                IntervalSeconds: 60
+                MaxAttempts: 8
+                BackoffRate: 1.5
+            Catch:
+              - ErrorEquals: [States.ALL]
+                ResultPath: $.error
+                Next: Notify
+            Next: Wait
+          Wait:
+            Type: Wait
+            Seconds: 60
+            Next: GetJob
+          GetJob:
+            Type: Task
+            Resource: arn:aws:states:::aws-sdk:bedrockagent:getIngestionJob
+            Parameters:
+              KnowledgeBaseId: '${KnowledgeBaseId}'
+              DataSourceId: '${DataSourceId}'
+              IngestionJobId.$: $.start.IngestionJob.IngestionJobId
+            ResultPath: $.job
+            Catch:
+              - ErrorEquals: [States.ALL]
+                ResultPath: $.error
+                Next: Notify
+            Next: Check
+          Check:
+            Type: Choice
+            Choices:
+              - Variable: $.job.IngestionJob.Status
+                StringEquals: COMPLETE
+                Next: Done
+              - Variable: $.job.IngestionJob.Status
+                StringEquals: FAILED
+                Next: Notify
+              - Variable: $.job.IngestionJob.Status
+                StringEquals: STOPPED
+                Next: Notify
+            Default: Wait
+          Notify:
+            Type: Task
+            Resource: arn:aws:states:::sns:publish
+            Parameters:
+              TopicArn: '${TopicArn}'
+              Message.$: States.JsonToString($)
+            Next: Failed
+          Failed:
+            Type: Fail
+          Done:
+            Type: Succeed
+
+  EventsRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {Service: events.amazonaws.com}
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: start-workflows
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: 'states:StartExecution'
+                Resource:
+                  - !Ref RetrainStateMachine
+                  - !Ref DeployStateMachine
+                  - !Ref KnowledgeRefreshStateMachine
+
+  NewTrainingDataRule:
+    Type: AWS::Events::Rule
+    Properties:
+      EventPattern:
+        source: [aws.s3]
+        detail-type: [Object Created]
+        detail:
+          bucket:
+            name: [!Ref DataBucketName]
+          object:
+            key:
+              - wildcard: !Sub 'training/*/${TrainingMarkerSuffix}'
+      Targets:
+        - Id: retrain
+          Arn: !Ref RetrainStateMachine
+          RoleArn: !GetAtt EventsRole.Arn
+          InputTransformer:
+            InputPathsMap:
+              bucket: $.detail.bucket.name
+              key: $.detail.object.key
+            # The marker object lives beside the data; the pipeline reads *.csv under this URI.
+            InputTemplate: '{"inputDataUri": "s3://<bucket>/<key>"}'
+
+  DriftRule:
+    Type: AWS::Events::Rule
+    Properties:
+      EventPattern:
+        source: [aws.cloudwatch]
+        detail-type: [CloudWatch Alarm State Change]
+        detail:
+          alarmName: [!Ref DriftAlarmName]
+          state:
+            value: [ALARM]
+      Targets:
+        - Id: retrain-on-drift
+          Arn: !Ref RetrainStateMachine
+          RoleArn: !GetAtt EventsRole.Arn
+          Input: !Sub '{"inputDataUri": "${BaselineDataUri}"}'
+
+  ApprovalRule:
+    Type: AWS::Events::Rule
+    Properties:
+      EventPattern:
+        source: [aws.sagemaker]
+        detail-type: [SageMaker Model Package State Change]
+        detail:
+          ModelPackageGroupName: [!Ref ModelPackageGroupName]
+          ModelApprovalStatus: [Approved]
+      Targets:
+        - Id: deploy
+          Arn: !Ref DeployStateMachine
+          RoleArn: !GetAtt EventsRole.Arn
+          InputTransformer:
+            InputPathsMap:
+              arn: $.detail.ModelPackageArn
+            InputTemplate: '{"modelPackageArn": "<arn>"}'
+
+  KnowledgeUploadRule:
+    Type: AWS::Events::Rule
+    Properties:
+      EventPattern:
+        source: [aws.s3]
+        detail-type: [Object Created, Object Deleted]
+        detail:
+          bucket:
+            name: [!Ref DataBucketName]
+          object:
+            key:
+              - prefix: knowledge/
+      Targets:
+        - Id: refresh
+          Arn: !Ref KnowledgeRefreshStateMachine
+          RoleArn: !GetAtt EventsRole.Arn
+
+Outputs:
+  RetrainStateMachineArn:
+    Value: !Ref RetrainStateMachine
+  DeployStateMachineArn:
+    Value: !Ref DeployStateMachine
+  KnowledgeRefreshStateMachineArn:
+    Value: !Ref KnowledgeRefreshStateMachine

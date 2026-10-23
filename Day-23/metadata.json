@@ -1,0 +1,12 @@
+{
+  "day": 23,
+  "curriculum_date": "2026-10-23",
+  "domain": "Domain 3: Deployment and Orchestration of ML and AI Workflows",
+  "task": "3.3",
+  "topic": "Step Functions, EventBridge and MWAA",
+  "files": [
+    "README.md",
+    "retraining-stack.yaml",
+    "metadata.json"
+  ]
+}
