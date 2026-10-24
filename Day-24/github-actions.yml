@@ -1,0 +1,31 @@
+name: ml-release
+on:
+  workflow_dispatch:
+    inputs:
+      min_auc:
+        description: Minimum AUC to pass
+        required: true
+        default: "0.80"
+permissions:
+  id-token: write
+  contents: read
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install boto3
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - name: Evaluate pending model
+        env:
+          REGION: ${{ vars.AWS_REGION }}
+          GROUP: ${{ vars.MODEL_PACKAGE_GROUP }}
+          MIN_AUC: ${{ inputs.min_auc }}
+        run: python Day-24/promote_model.py --region "$REGION" --group "$GROUP" --min-auc "$MIN_AUC"

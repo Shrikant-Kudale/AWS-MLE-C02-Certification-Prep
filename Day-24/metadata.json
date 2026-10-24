@@ -1,0 +1,15 @@
+{
+  "day": 24,
+  "curriculum_date": "2026-10-24",
+  "domain": "Domain 3: Deployment and Orchestration of ML and AI Workflows",
+  "task": "3.3",
+  "topic": "CI/CD for ML and AI",
+  "files": [
+    "README.md",
+    "buildspec.yml",
+    "github-actions.yml",
+    "promote_model.py",
+    "prompt_tests.py",
+    "metadata.json"
+  ]
+}

@@ -1,0 +1,10 @@
+version: 0.2
+phases:
+  install:
+    runtime-versions:
+      python: 3.11
+    commands:
+      - pip install boto3
+  build:
+    commands:
+      - python Day-24/promote_model.py --region "$AWS_REGION" --group "$MODEL_PACKAGE_GROUP" --min-auc "$MIN_AUC"
