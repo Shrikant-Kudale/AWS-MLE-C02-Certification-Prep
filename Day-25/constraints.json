@@ -1,0 +1,34 @@
+{
+  "version": 0.0,
+  "features": [
+    {
+      "name": "tenure_months",
+      "inferred_type": "Integral",
+      "completeness": 1.0,
+      "num_constraints": {"is_non_negative": true}
+    },
+    {
+      "name": "monthly_charges",
+      "inferred_type": "Fractional",
+      "completeness": 0.99,
+      "num_constraints": {"is_non_negative": true}
+    },
+    {
+      "name": "plan_type",
+      "inferred_type": "String",
+      "completeness": 1.0,
+      "string_constraints": {"domains": ["basic", "standard", "premium"]}
+    }
+  ],
+  "monitoring_config": {
+    "evaluate_constraints": "Enabled",
+    "emit_metrics": "Enabled",
+    "datatype_check_threshold": 1.0,
+    "domain_content_threshold": 1.0,
+    "distribution_constraints": {
+      "perform_comparison": "Enabled",
+      "comparison_threshold": 0.1,
+      "comparison_method": "Robust"
+    }
+  }
+}
