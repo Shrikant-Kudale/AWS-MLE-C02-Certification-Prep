@@ -1,0 +1,153 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: Operational alarms for a SageMaker real-time endpoint and a Bedrock model.
+
+Parameters:
+  EndpointName:
+    Type: String
+  VariantName:
+    Type: String
+    Default: AllTraffic
+  ModelId:
+    Type: String
+    Description: Bedrock model ID or inference profile ID exactly as it appears in the ModelId metric dimension.
+  AlarmEmail:
+    Type: String
+  ModelLatencyP99Microseconds:
+    Type: Number
+    Default: 500000
+  OverheadLatencyP99Microseconds:
+    Type: Number
+    Default: 200000
+  Error5xxCount:
+    Type: Number
+    Default: 5
+  Error4xxCount:
+    Type: Number
+    Default: 25
+  MemoryPercent:
+    Type: Number
+    Default: 85
+
+Resources:
+  AlertTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      Subscription:
+        - Protocol: email
+          Endpoint: !Ref AlarmEmail
+
+  ModelLatencyAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: "p99 ModelLatency high. See latency runbook."
+      Namespace: AWS/SageMaker
+      MetricName: ModelLatency
+      Dimensions:
+        - {Name: EndpointName, Value: !Ref EndpointName}
+        - {Name: VariantName, Value: !Ref VariantName}
+      ExtendedStatistic: p99
+      Period: 60
+      EvaluationPeriods: 5
+      DatapointsToAlarm: 3
+      Threshold: !Ref ModelLatencyP99Microseconds
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+
+  OverheadLatencyAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: "OverheadLatency high. Check payload size, cold starts, connections."
+      Namespace: AWS/SageMaker
+      MetricName: OverheadLatency
+      Dimensions:
+        - {Name: EndpointName, Value: !Ref EndpointName}
+        - {Name: VariantName, Value: !Ref VariantName}
+      ExtendedStatistic: p99
+      Period: 60
+      EvaluationPeriods: 5
+      DatapointsToAlarm: 3
+      Threshold: !Ref OverheadLatencyP99Microseconds
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+
+  Server5xxAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: "5xx errors. Inspect endpoint logs, memory and recent deployments."
+      Namespace: AWS/SageMaker
+      MetricName: Invocation5XXErrors
+      Dimensions:
+        - {Name: EndpointName, Value: !Ref EndpointName}
+        - {Name: VariantName, Value: !Ref VariantName}
+      Statistic: Sum
+      Period: 60
+      EvaluationPeriods: 3
+      DatapointsToAlarm: 2
+      Threshold: !Ref Error5xxCount
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+
+  Client4xxAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: "4xx errors. Check request schema, content type and payload size."
+      Namespace: AWS/SageMaker
+      MetricName: Invocation4XXErrors
+      Dimensions:
+        - {Name: EndpointName, Value: !Ref EndpointName}
+        - {Name: VariantName, Value: !Ref VariantName}
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 2
+      Threshold: !Ref Error4xxCount
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlertTopic]
+
+  MemoryAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: "Instance memory high. See OOM runbook."
+      Namespace: /aws/sagemaker/Endpoints
+      MetricName: MemoryUtilization
+      Dimensions:
+        - {Name: EndpointName, Value: !Ref EndpointName}
+        - {Name: VariantName, Value: !Ref VariantName}
+      Statistic: Maximum
+      Period: 60
+      EvaluationPeriods: 5
+      DatapointsToAlarm: 3
+      Threshold: !Ref MemoryPercent
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+
+  EndpointHealthComposite:
+    Type: AWS::CloudWatch::CompositeAlarm
+    Properties:
+      AlarmName: !Sub "${AWS::StackName}-endpoint-health"
+      AlarmRule: !Sub >-
+        ALARM("${ModelLatencyAlarm}") OR ALARM("${OverheadLatencyAlarm}")
+        OR ALARM("${Server5xxAlarm}") OR ALARM("${MemoryAlarm}")
+      AlarmActions: [!Ref AlertTopic]
+
+  BedrockThrottleAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: "Bedrock throttling. See throttling runbook."
+      Namespace: AWS/Bedrock
+      MetricName: InvocationThrottles
+      Dimensions:
+        - {Name: ModelId, Value: !Ref ModelId}
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlertTopic]
+
+Outputs:
+  AlertTopicArn:
+    Value: !Ref AlertTopic
+  CompositeAlarmName:
+    Value: !Ref EndpointHealthComposite
