@@ -1,0 +1,13 @@
+{
+  "day": 27,
+  "curriculum_date": "2026-10-27",
+  "domain": "Domain 4: Operating, Monitoring, and Securing ML and AI Solutions",
+  "task": "4.2",
+  "topic": "Scaling and cost optimization",
+  "files": [
+    "README.md",
+    "autoscaling.py",
+    "bedrock_cost.py",
+    "metadata.json"
+  ]
+}
