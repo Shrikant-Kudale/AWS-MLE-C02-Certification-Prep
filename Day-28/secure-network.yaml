@@ -1,0 +1,97 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Private endpoints, KMS key and least-privilege invoke policy.
+
+Parameters:
+  VpcId: {Type: 'AWS::EC2::VPC::Id'}
+  SubnetIds: {Type: 'List<AWS::EC2::Subnet::Id>'}
+  RouteTableIds: {Type: CommaDelimitedList}
+  ClientSecurityGroupId: {Type: 'AWS::EC2::SecurityGroup::Id'}
+  DataBucketName: {Type: String}
+  ModelArn:
+    Type: String
+    Description: Foundation model ARN that callers may invoke.
+
+Resources:
+  DataKey:
+    Type: AWS::KMS::Key
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      EnableKeyRotation: true
+      KeyPolicy:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: AccountAdministration
+            Effect: Allow
+            Principal: {AWS: !Sub 'arn:${AWS::Partition}:iam::${AWS::AccountId}:root'}
+            Action: 'kms:*'
+            Resource: '*'
+
+  EndpointSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: HTTPS from the client security group
+      VpcId: !Ref VpcId
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 443
+          ToPort: 443
+          SourceSecurityGroupId: !Ref ClientSecurityGroupId
+
+  BedrockRuntimeEndpoint:
+    Type: AWS::EC2::VPCEndpoint
+    Properties:
+      VpcEndpointType: Interface
+      ServiceName: !Sub 'com.amazonaws.${AWS::Region}.bedrock-runtime'
+      VpcId: !Ref VpcId
+      SubnetIds: !Ref SubnetIds
+      SecurityGroupIds: [!Ref EndpointSecurityGroup]
+      PrivateDnsEnabled: true
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: '*'
+            Action: ['bedrock:InvokeModel', 'bedrock:InvokeModelWithResponseStream']
+            Resource: !Ref ModelArn
+
+  SageMakerRuntimeEndpoint:
+    Type: AWS::EC2::VPCEndpoint
+    Properties:
+      VpcEndpointType: Interface
+      ServiceName: !Sub 'com.amazonaws.${AWS::Region}.sagemaker.runtime'
+      VpcId: !Ref VpcId
+      SubnetIds: !Ref SubnetIds
+      SecurityGroupIds: [!Ref EndpointSecurityGroup]
+      PrivateDnsEnabled: true
+
+  S3Endpoint:
+    Type: AWS::EC2::VPCEndpoint
+    Properties:
+      VpcEndpointType: Gateway
+      ServiceName: !Sub 'com.amazonaws.${AWS::Region}.s3'
+      VpcId: !Ref VpcId
+      RouteTableIds: !Ref RouteTableIds
+
+  InvokePolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Action: ['bedrock:InvokeModel', 'bedrock:InvokeModelWithResponseStream']
+            Resource: !Ref ModelArn
+            Condition:
+              StringEquals:
+                'aws:SourceVpce': !Ref BedrockRuntimeEndpoint
+          - Effect: Allow
+            Action: s3:GetObject
+            Resource: !Sub 'arn:${AWS::Partition}:s3:::${DataBucketName}/inference/*'
+          - Effect: Allow
+            Action: kms:Decrypt
+            Resource: !GetAtt DataKey.Arn
+
+Outputs:
+  KmsKeyArn: {Value: !GetAtt DataKey.Arn}
+  InvokePolicyArn: {Value: !Ref InvokePolicy}

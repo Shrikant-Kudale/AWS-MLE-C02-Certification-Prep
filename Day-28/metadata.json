@@ -1,0 +1,12 @@
+{
+  "day": 28,
+  "curriculum_date": "2026-10-28",
+  "domain": "Domain 4: Operating, Monitoring, and Securing ML and AI Solutions",
+  "task": "4.3",
+  "topic": "IAM, network isolation and encryption",
+  "files": [
+    "README.md",
+    "secure-network.yaml",
+    "metadata.json"
+  ]
+}
