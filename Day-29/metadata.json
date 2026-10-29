@@ -1,0 +1,12 @@
+{
+  "day": 29,
+  "curriculum_date": "2026-10-29",
+  "domain": "Domain 4: Operating, Monitoring, and Securing ML and AI Solutions",
+  "task": "4.3",
+  "topic": "Guardrails, responsible AI and compliance",
+  "files": [
+    "README.md",
+    "guardrail.py",
+    "metadata.json"
+  ]
+}
