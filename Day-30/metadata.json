@@ -1,0 +1,16 @@
+{
+  "day": 30,
+  "curriculum_date": "2026-10-30",
+  "domain": "All domains",
+  "task": "All",
+  "topic": "85-question practice exam and quiz scorer",
+  "files": [
+    "README.md",
+    "questions/domain1.json",
+    "questions/domain2.json",
+    "questions/domain3.json",
+    "questions/domain4.json",
+    "quiz.py",
+    "metadata.json"
+  ]
+}
