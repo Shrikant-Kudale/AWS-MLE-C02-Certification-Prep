@@ -1,0 +1,21 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Drift alarm consumed by the Day 23 retraining stack.
+Parameters:
+  AlarmName: {Type: String, Default: capstone-drift}
+  MetricNamespace: {Type: String, Default: Capstone}
+  Threshold: {Type: Number, Default: 1}
+Resources:
+  DriftAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Ref AlarmName
+      Namespace: !Ref MetricNamespace
+      MetricName: DriftedFeatures
+      Statistic: Maximum
+      Period: 3600
+      EvaluationPeriods: 1
+      Threshold: !Ref Threshold
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+Outputs:
+  DriftAlarmName: {Value: !Ref DriftAlarm}

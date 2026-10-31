@@ -1,0 +1,14 @@
+{
+  "day": 31,
+  "curriculum_date": "2026-10-31",
+  "domain": "All domains",
+  "task": "All",
+  "topic": "Capstone platform",
+  "files": [
+    "README.md",
+    "assistant.py",
+    "capstone-alarm.yaml",
+    "publish_drift.py",
+    "metadata.json"
+  ]
+}
