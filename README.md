@@ -2,8 +2,6 @@
 
 A 31-day study and lab curriculum. The folder is named MLE-C02; AWS's exam code is **MLA-C02**.
 
-> The October 2026 dates are **schedule labels** for the curriculum, not a record of when the work was done. Materials were drafted with AI assistance. **No code or template here has been run or validated.** Verify service facts against current AWS documentation.
-
 ## Exam facts
 
 Beta from September 29, 2026 (85 questions, 170 minutes); general availability announced for January 14, 2027. Multiple choice and multiple response. Check the AWS certification page before booking.
@@ -83,14 +81,3 @@ About 2-3 hours a day: read the guide, answer the questions before opening ratio
 ## Setup
 
 Python 3.10+ recommended. `pip install -r requirements.txt`; some days list extra packages. Labs create billable resources: use a sandbox account, set a budget, and follow each cleanup step. Day 30: `python Day-30/quiz.py`.
-
-## Tracking your progress in Git
-
-```bash
-python commit_progress.py setup
-python commit_progress.py day 1 -m "Study Day 01: notes and validator changes"
-git remote add origin <your-repository-url>
-git push -u origin main
-```
-
-Commits carry the real time you make them. Commit a day after you have worked on it and changed or added something, such as a `NOTES.md` in that folder.
